@@ -16,32 +16,50 @@ st.set_page_config(page_title="Mortgage Model Selection Lab", layout="wide",
                    initial_sidebar_state="expanded")
 
 
-EXEC_CSS = """<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:wght@500;600&display=swap');
-html, body, [class*="css"], .stApp, .stMarkdown, .stButton button, .stTabs [data-baseweb="tab"], input, textarea, label {
-  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif !important; }
-h1, h2, h3, h4 { font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif !important; font-weight: 600 !important; letter-spacing: 0.1px; color: #F3F5F8; }
-h1 { border-bottom: 1px solid #2A313B; padding-bottom: 0.45rem; }
-.stApp { background: #000000; }
-[data-testid="stSidebar"] { background: #0A0D11; border-right: 1px solid #1E242C; }
-[data-testid="stHeader"] { background: #000000; }
-[data-testid="stMetricValue"] { font-family: 'Source Serif 4', Georgia, serif !important; font-weight: 600; }
-[data-testid="stMetricLabel"] { color: #9AA5B4; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; }
-.stTabs [data-baseweb="tab-list"] { border-bottom: 1px solid #2A313B; gap: 0.4rem; }
-.stTabs [data-baseweb="tab"] { color: #9AA5B4; font-weight: 500; }
-.stTabs [aria-selected="true"] { color: #F3F5F8; }
-.stButton button { background: #0F1318; color: #F3F5F8; border: 1px solid #3A4350; border-radius: 4px; font-weight: 500; }
-.stButton button:hover { border-color: #C8A24A; color: #C8A24A; background: #0F1318; }
-[data-testid="stAlert"], [data-testid="stAlertContainer"] { background: #0F1318 !important; border: 1px solid #2A313B !important; border-left: 3px solid #C8A24A !important; border-radius: 4px; }
-[data-testid="stAlert"] *, [data-testid="stAlertContainer"] * { color: #E8ECF1 !important; }
-[data-testid="stExpander"] { border: 1px solid #2A313B; border-radius: 4px; background: #0A0D11; }
-[data-testid="stDataFrame"] { border: 1px solid #2A313B; }
+def _theme_type() -> str:
+    """'dark' (default, custom black theme) or 'light' when the user picks Light in Streamlit's Settings menu."""
+    try:
+        return "light" if st.context.theme.type == "light" else "dark"
+    except Exception:
+        return "dark"
+
+
+THEME = _theme_type()
+LIGHT = THEME == "light"
+P = ({"bg": "#FFFFFF", "side": "#F4F6F9", "panel": "#F4F6F9", "ink": "#16202E", "head": "#0B1320", "muted": "#4A5568",
+      "line": "#D5DAE1", "btn_line": "#9AA5B4", "accent": "#8A6A12", "grid": "#E3E7EC"} if LIGHT else
+     {"bg": "#000000", "side": "#0A0D11", "panel": "#0F1318", "ink": "#E8ECF1", "head": "#F3F5F8", "muted": "#9AA5B4",
+      "line": "#2A313B", "btn_line": "#3A4350", "accent": "#C8A24A", "grid": "#232A33"})
+FONT = "Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+
+EXEC_CSS = f"""<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+html, body, [class*="css"], .stApp, .stMarkdown, .stButton button, .stTabs [data-baseweb="tab"], input, textarea, label,
+h1, h2, h3, h4, [data-testid="stMetricValue"] {{ font-family: {FONT} !important; }}
+h1, h2, h3, h4 {{ font-weight: 600 !important; letter-spacing: 0.1px; color: {P['head']}; }}
+h1 {{ border-bottom: 1px solid {P['line']}; padding-bottom: 0.45rem; }}
+.stApp {{ background: {P['bg']}; color: {P['ink']}; }}
+[data-testid="stSidebar"] {{ background: {P['side']}; border-right: 1px solid {P['line']}; }}
+[data-testid="stHeader"] {{ background: {P['bg']}; }}
+[data-testid="stMetricValue"] {{ font-weight: 600; }}
+[data-testid="stMetricLabel"] {{ color: {P['muted']}; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; }}
+.stTabs [data-baseweb="tab-list"] {{ border-bottom: 1px solid {P['line']}; gap: 0.4rem; }}
+.stTabs [data-baseweb="tab"] {{ color: {P['muted']}; font-weight: 500; }}
+.stTabs [aria-selected="true"] {{ color: {P['head']}; }}
+.stButton button {{ background: {P['panel']}; color: {P['head']}; border: 1px solid {P['btn_line']}; border-radius: 4px; font-weight: 500; }}
+.stButton button:hover {{ border-color: {P['accent']}; color: {P['accent']}; background: {P['panel']}; }}
+[data-testid="stAlert"], [data-testid="stAlertContainer"] {{ background: {P['panel']} !important; border: 1px solid {P['line']} !important; border-left: 3px solid {P['accent']} !important; border-radius: 4px; }}
+[data-testid="stAlert"] *, [data-testid="stAlertContainer"] * {{ color: {P['ink']} !important; }}
+[data-testid="stExpander"] {{ border: 1px solid {P['line']}; border-radius: 4px; background: {P['side']}; }}
+[data-testid="stDataFrame"] {{ border: 1px solid {P['line']}; }}
 </style>"""
 st.markdown(EXEC_CSS, unsafe_allow_html=True)
 
-COLORS = {"lr": "#5B9BD5", "rf": "#2FB5A3", "gb": "#E8854A"}
-FP_COLOR, FN_COLOR = "#E5534B", "#E0A030"
-INK, MUTED, GRID, FONT = "#E8ECF1", "#9AA5B4", "#232A33", "Inter, Helvetica Neue, Arial, sans-serif"
+COLORS = {"lr": "#2B6CB0", "rf": "#1F9A8A", "gb": "#D9722E"} if LIGHT else {"lr": "#5B9BD5", "rf": "#2FB5A3", "gb": "#E8854A"}
+FP_COLOR, FN_COLOR = ("#C53030", "#C98A12") if LIGHT else ("#E5534B", "#E0A030")
+INK, MUTED, GRID = P["ink"], P["muted"], P["grid"]
+CM_SCALE = [[0, "#DCE9F7"], [1, "#F3C6C9"]] if LIGHT else [[0, "#12263B"], [1, "#6B2A2E"]]
+VLINE_IN, VLINE_OPT = ("#16202E", "#6B7280") if LIGHT else ("#E8ECF1", "#8B95A3")
 NAMES = c.MODEL_NAMES
 
 
@@ -53,7 +71,7 @@ def usd(x: float) -> str:
 def show_fig(fig, phone: bool, axis_title: bool = False):
     """axis_title=True leaves extra room under the plot so the legend never covers the x-axis title."""
     bottom = (110 if axis_title else 70) if phone else (95 if axis_title else 60)
-    fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+    fig.update_layout(template="plotly_white" if LIGHT else "plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                       margin=dict(l=10, r=10, t=40, b=bottom), font=dict(size=12 if phone else 13, family=FONT, color=INK),
                       legend=dict(orientation="h", yanchor="top", y=-0.22 if not axis_title else -0.32, x=0))
     fig.update_xaxes(gridcolor=GRID, zerolinecolor=GRID)
@@ -85,7 +103,8 @@ if "device" not in st.session_state:
     st.write("Which model should a lender use to approve mortgages? Compare three models by **expected cost**, "
              "not just accuracy.")
     st.subheader("What device are you using?")
-    st.caption("The layout is optimised for your screen. You can change this at any time.")
+    st.caption("The layout is optimised for your screen. You can change this at any time. "
+               "Appearance: open the menu at the top right, choose Settings, then Theme, to switch between light and dark.")
     a, b = st.columns(2)
     if a.button("Smartphone"):
         st.session_state.device = "smartphone"
@@ -205,7 +224,8 @@ with ctrl:
     st.info(f"Threshold in use: **{thr:.2f}**  \nCost-optimal for these costs: **{opt_thr:.2f}**")
     if not PHONE:
         st.caption("Data: 506 applications, 70/30 stratified split (seed 123), inputs standardised. "
-                   "Cost is measured on the TEST set, as in the case.")
+                   "Cost is measured on the TEST set, as in the case. "
+                   "Appearance: menu at the top right, Settings, Theme (light or dark).")
 
 # ----------------------------------------------------------------------------- compute everything for current settings
 MODELS = ["lr", "rf", "gb"]
@@ -312,7 +332,7 @@ with tabs[0]:
                 [f"FN<br><b>{met['FN']}</b><br>{usd(met['FN'] * cost_fn)}", f"TN<br><b>{met['TN']}</b>"]]
         f = go.Figure(go.Heatmap(z=z, x=["Actual 1", "Actual 0"],
                                  y=["Pred 1", "Pred 0"], text=text, texttemplate="%{text}",
-                                 colorscale=[[0, "#12263B"], [1, "#6B2A2E"]], showscale=False, xgap=3, ygap=3))
+                                 colorscale=CM_SCALE, showscale=False, xgap=3, ygap=3))
         f.update_yaxes(autorange="reversed")
         f.update_layout(title=title, height=260 if PHONE else 290)
         return f
@@ -350,10 +370,10 @@ with tabs[0]:
         for m in MODELS:
             g, cst = c.cost_curve(yte, p_te[m], cost_fn, cost_fp)
             f.add_scatter(x=g, y=cst / 1e6, mode="lines", name=NAMES[m], line=dict(color=COLORS[m], width=3))
-        f.add_vline(x=thr, line_dash="solid", line_color="#E8ECF1", annotation_text=f"in use {thr:.2f}",
+        f.add_vline(x=thr, line_dash="solid", line_color=VLINE_IN, annotation_text=f"in use {thr:.2f}",
                     annotation_position="top left")
         if abs(opt_thr - thr) > 0.005:
-            f.add_vline(x=opt_thr, line_dash="dot", line_color="#8B95A3", annotation_text=f"optimal {opt_thr:.2f}",
+            f.add_vline(x=opt_thr, line_dash="dot", line_color=VLINE_OPT, annotation_text=f"optimal {opt_thr:.2f}",
                         annotation_position="top right")
         f.update_layout(title="Test cost by approval threshold", xaxis_title="Approval threshold",
                         yaxis_title="Cost ($M)", height=360 if PHONE else 400)
@@ -453,7 +473,7 @@ with tabs[3]:
     coefs["Feature"] = coefs["Feature"].str.replace("cat__", "").str.replace("num__", "")
     coefs = coefs.reindex(coefs["Coefficient"].abs().sort_values().index)
     f = go.Figure(go.Bar(x=coefs["Coefficient"], y=coefs["Feature"], orientation="h",
-                         marker_color=np.where(coefs["Coefficient"] >= 0, "#5B9BD5", "#E5534B")))
+                         marker_color=np.where(coefs["Coefficient"] >= 0, COLORS["lr"], FP_COLOR)))
     f.update_layout(title="Logistic regression: standardised coefficients (blue raises approval)",
                     height=420 if PHONE else 460)
     show_fig(f, PHONE, axis_title=False)

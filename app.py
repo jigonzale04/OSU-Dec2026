@@ -12,10 +12,36 @@ import streamlit as st
 
 import core as c
 
-st.set_page_config(page_title="Mortgage Model Selection Lab", page_icon="🏦", layout="wide",
+st.set_page_config(page_title="Mortgage Model Selection Lab", layout="wide",
                    initial_sidebar_state="expanded")
 
-COLORS = {"lr": "#2563eb", "rf": "#16a34a", "gb": "#ea580c"}
+
+EXEC_CSS = """<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:wght@500;600&display=swap');
+html, body, [class*="css"], .stApp, .stMarkdown, .stButton button, .stTabs [data-baseweb="tab"], input, textarea, label {
+  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif !important; }
+h1, h2, h3, h4 { font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif !important; font-weight: 600 !important; letter-spacing: 0.1px; color: #F3F5F8; }
+h1 { border-bottom: 1px solid #2A313B; padding-bottom: 0.45rem; }
+.stApp { background: #000000; }
+[data-testid="stSidebar"] { background: #0A0D11; border-right: 1px solid #1E242C; }
+[data-testid="stHeader"] { background: #000000; }
+[data-testid="stMetricValue"] { font-family: 'Source Serif 4', Georgia, serif !important; font-weight: 600; }
+[data-testid="stMetricLabel"] { color: #9AA5B4; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; }
+.stTabs [data-baseweb="tab-list"] { border-bottom: 1px solid #2A313B; gap: 0.4rem; }
+.stTabs [data-baseweb="tab"] { color: #9AA5B4; font-weight: 500; }
+.stTabs [aria-selected="true"] { color: #F3F5F8; }
+.stButton button { background: #0F1318; color: #F3F5F8; border: 1px solid #3A4350; border-radius: 4px; font-weight: 500; }
+.stButton button:hover { border-color: #C8A24A; color: #C8A24A; background: #0F1318; }
+[data-testid="stAlert"], [data-testid="stAlertContainer"] { background: #0F1318 !important; border: 1px solid #2A313B !important; border-left: 3px solid #C8A24A !important; border-radius: 4px; }
+[data-testid="stAlert"] *, [data-testid="stAlertContainer"] * { color: #E8ECF1 !important; }
+[data-testid="stExpander"] { border: 1px solid #2A313B; border-radius: 4px; background: #0A0D11; }
+[data-testid="stDataFrame"] { border: 1px solid #2A313B; }
+</style>"""
+st.markdown(EXEC_CSS, unsafe_allow_html=True)
+
+COLORS = {"lr": "#5B9BD5", "rf": "#2FB5A3", "gb": "#E8854A"}
+FP_COLOR, FN_COLOR = "#E5534B", "#E0A030"
+INK, MUTED, GRID, FONT = "#E8ECF1", "#9AA5B4", "#232A33", "Inter, Helvetica Neue, Arial, sans-serif"
 NAMES = c.MODEL_NAMES
 
 
@@ -27,8 +53,11 @@ def usd(x: float) -> str:
 def show_fig(fig, phone: bool, axis_title: bool = False):
     """axis_title=True leaves extra room under the plot so the legend never covers the x-axis title."""
     bottom = (110 if axis_title else 70) if phone else (95 if axis_title else 60)
-    fig.update_layout(margin=dict(l=10, r=10, t=40, b=bottom), font=dict(size=12 if phone else 13),
+    fig.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      margin=dict(l=10, r=10, t=40, b=bottom), font=dict(size=12 if phone else 13, family=FONT, color=INK),
                       legend=dict(orientation="h", yanchor="top", y=-0.22 if not axis_title else -0.32, x=0))
+    fig.update_xaxes(gridcolor=GRID, zerolinecolor=GRID)
+    fig.update_yaxes(gridcolor=GRID, zerolinecolor=GRID)
     if axis_title:
         fig.update_xaxes(title_standoff=6)
     cfg = {"displayModeBar": False}
@@ -52,16 +81,16 @@ if "device" not in st.session_state:
         st.session_state.device = qp
 
 if "device" not in st.session_state:
-    st.title("🏦 Mortgage Model Selection Lab")
+    st.title("Mortgage Model Selection Lab")
     st.write("Which model should a lender use to approve mortgages? Compare three models by **expected cost**, "
              "not just accuracy.")
     st.subheader("What device are you using?")
     st.caption("The layout is optimised for your screen. You can change this at any time.")
     a, b = st.columns(2)
-    if a.button("📱 Smartphone"):
+    if a.button("Smartphone"):
         st.session_state.device = "smartphone"
         st.rerun()
-    if b.button("💻 Laptop / desktop"):
+    if b.button("Laptop / desktop"):
         st.session_state.device = "laptop"
         st.rerun()
     st.stop()
@@ -144,7 +173,7 @@ def pkey(m: str) -> tuple:
 
 
 # ----------------------------------------------------------------------------- header + controls
-st.title("🏦 Mortgage Model Selection Lab")
+st.title("Mortgage Model Selection Lab")
 st.caption("Which model should a lender trust? Compare three classifiers by **expected cost**, "
            "not just accuracy. Positive class = **approval** (1).")
 
@@ -155,7 +184,7 @@ with top_r:
         st.session_state.device = other
         st.rerun()
 
-ctrl = st.expander("⚙️ Costs and decision rule", expanded=False) if PHONE else st.sidebar
+ctrl = st.expander("Costs and decision rule", expanded=False) if PHONE else st.sidebar
 with ctrl:
     st.subheader("Costs of a wrong decision")
     st.number_input("False negative: deny a good applicant ($)", min_value=0, max_value=2_000_000,
@@ -203,7 +232,7 @@ def fit_flag(m: str) -> str:
     return "OK"
 
 
-tabs = st.tabs(["📊 Compare", "🎛️ Tune", "🧮 Applicant", "🔍 Drivers", "📖 Data", "ℹ️ Notes"] if not PHONE
+tabs = st.tabs(["Compare", "Tune", "Applicant", "Drivers", "Data", "Notes"] if not PHONE
                else ["Compare", "Tune", "Applicant", "Drivers", "Data", "Notes"])
 
 # ============================================================================= COMPARE
@@ -266,8 +295,8 @@ with tabs[0]:
     fp_costs = [met_te[m]["FP"] * cost_fp / 1e6 for m in MODELS] + [(int((yte == 0).sum()) * cost_fp) / 1e6, 0]
     fn_costs = [met_te[m]["FN"] * cost_fn / 1e6 for m in MODELS] + [0, (int((yte == 1).sum()) * cost_fn) / 1e6]
     fig = go.Figure()
-    fig.add_bar(name="False positives (bad approvals)", x=labels, y=fp_costs, marker_color="#dc2626")
-    fig.add_bar(name="False negatives (lost good clients)", x=labels, y=fn_costs, marker_color="#f59e0b")
+    fig.add_bar(name="False positives (bad approvals)", x=labels, y=fp_costs, marker_color=FP_COLOR)
+    fig.add_bar(name="False negatives (lost good clients)", x=labels, y=fn_costs, marker_color=FN_COLOR)
     fig.update_layout(barmode="stack", title="Expected cost on the test set ($M)", yaxis_title="$ millions",
                       height=330 if PHONE else 400)
     show_fig(fig, PHONE)
@@ -283,7 +312,7 @@ with tabs[0]:
                 [f"FN<br><b>{met['FN']}</b><br>{usd(met['FN'] * cost_fn)}", f"TN<br><b>{met['TN']}</b>"]]
         f = go.Figure(go.Heatmap(z=z, x=["Actual 1", "Actual 0"],
                                  y=["Pred 1", "Pred 0"], text=text, texttemplate="%{text}",
-                                 colorscale=[[0, "#e8f1fb"], [1, "#f8c9cd"]], showscale=False, xgap=3, ygap=3))
+                                 colorscale=[[0, "#12263B"], [1, "#6B2A2E"]], showscale=False, xgap=3, ygap=3))
         f.update_yaxes(autorange="reversed")
         f.update_layout(title=title, height=260 if PHONE else 290)
         return f
@@ -321,10 +350,10 @@ with tabs[0]:
         for m in MODELS:
             g, cst = c.cost_curve(yte, p_te[m], cost_fn, cost_fp)
             f.add_scatter(x=g, y=cst / 1e6, mode="lines", name=NAMES[m], line=dict(color=COLORS[m], width=3))
-        f.add_vline(x=thr, line_dash="solid", line_color="#111827", annotation_text=f"in use {thr:.2f}",
+        f.add_vline(x=thr, line_dash="solid", line_color="#E8ECF1", annotation_text=f"in use {thr:.2f}",
                     annotation_position="top left")
         if abs(opt_thr - thr) > 0.005:
-            f.add_vline(x=opt_thr, line_dash="dot", line_color="#6b7280", annotation_text=f"optimal {opt_thr:.2f}",
+            f.add_vline(x=opt_thr, line_dash="dot", line_color="#8B95A3", annotation_text=f"optimal {opt_thr:.2f}",
                         annotation_position="top right")
         f.update_layout(title="Test cost by approval threshold", xaxis_title="Approval threshold",
                         yaxis_title="Cost ($M)", height=360 if PHONE else 400)
@@ -349,7 +378,7 @@ with tabs[1]:
                     st.select_slider(spec["label"], options=spec["options"], key=key, help=spec["help"])
             b1, b2 = st.columns(2)
             b1.button("Reset to defaults", key=f"reset_{m}", on_click=reset_params, args=(m,))
-            if b2.button("🔎 Find optimal parameters", key=f"find_{m}"):
+            if b2.button("Find optimal parameters", key=f"find_{m}"):
                 with st.spinner(f"Searching {NAMES[m]} settings…"):
                     st.session_state[f"opt_{m}"] = run_tuning(m, round(thr, 4), cost_fn, cost_fp) + (round(thr, 4),)
             opt = st.session_state.get(f"opt_{m}")
@@ -414,7 +443,7 @@ with tabs[3]:
         with col:
             imp = run_perm(m, pkey(m)).sort_values("AUC drop")
             f = go.Figure(go.Bar(x=imp["AUC drop"], y=imp["Variable"], orientation="h", marker_color=COLORS[m]))
-            f.update_layout(title=f"{NAMES[m]}: AUC lost when shuffled", height=340 if PHONE else 380,
+            f.update_layout(title=f"{NAMES[m]}", height=340 if PHONE else 380,
                             xaxis_title="Drop in test AUC")
             show_fig(f, PHONE, axis_title=True)
     st.caption("Permutation importance on the test set: how much the model's AUC falls when one variable is shuffled. "
@@ -424,7 +453,7 @@ with tabs[3]:
     coefs["Feature"] = coefs["Feature"].str.replace("cat__", "").str.replace("num__", "")
     coefs = coefs.reindex(coefs["Coefficient"].abs().sort_values().index)
     f = go.Figure(go.Bar(x=coefs["Coefficient"], y=coefs["Feature"], orientation="h",
-                         marker_color=np.where(coefs["Coefficient"] >= 0, "#2563eb", "#dc2626")))
+                         marker_color=np.where(coefs["Coefficient"] >= 0, "#5B9BD5", "#E5534B")))
     f.update_layout(title="Logistic regression: standardised coefficients (blue raises approval)",
                     height=420 if PHONE else 460)
     show_fig(f, PHONE, axis_title=False)
